@@ -50,6 +50,23 @@ function AskAI({
     };
   });
 
+  const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    // Inisialisasi audio di dalam useEffect
+    const audioObj = new Audio(SuccessSound);
+    audioObj.volume = 0.5;
+    setAudio(audioObj);
+
+    // Cleanup
+    return () => {
+      if (audioObj) {
+        audioObj.pause();
+        audioObj.remove();
+      }
+    };
+  }, []);
+
   const loadLocalSettings = () => {
     const saved = localStorage.getItem('localSettings');
     if (saved) {
@@ -66,13 +83,9 @@ function AskAI({
       });
     }
   };
-  
-  const audio = new Audio(SuccessSound);
 
   useEffect(() => {
     loadLocalSettings();
-    
-    audio.volume = 0.5;
   }, []);
 
   const callAi = async () => {
@@ -96,13 +109,13 @@ function AskAI({
                 Model: localSettings.model,
               }
             : {}),
-            ...(provider === "openrouter"
-              ? {
-                  ApiKey: localSettings.openRouterApiKey,
-                  ApiUrl: localSettings.openRouterApiUrl,
-                  Model: localSettings.openRouterModel,
-                }
-              : {}),
+          ...(provider === "openrouter"
+            ? {
+                ApiKey: localSettings.openRouterApiKey,
+                ApiUrl: localSettings.openRouterApiUrl,
+                Model: localSettings.openRouterModel,
+              }
+            : {}),
           ...(html === defaultHTML ? {} : { html }),
           ...(previousPrompt ? { previousPrompt } : {}),
         }),
@@ -110,46 +123,37 @@ function AskAI({
           "Content-Type": "application/json",
         },
       });
-      if (request && request.body) {
-        if (!request.ok) {
-          // const res = await request.json();
-          // if (res.openLogin) {
-          //   setOpen(true);
-          // } else if (res.openSelectProvider) {
-          //   setOpenProvider(true);
-          //   setProviderError(res.message);
-          // } else if (res.openProModal) {
-          //   setOpenProModal(true);
-          // } else {
-          //   toast.error(res.message);
-          // }
-          // setisAiWorking(false);
-            setisAiWorking(false); // Pastikan loading dimatikan
-  
-            let errorResponse;
-            try {
-              // Coba parse sebagai JSON
-              errorResponse = await request.json();
-            } catch (jsonError) {
-              // Tangani jika respons bukan JSON
-              const textResponse = await request.text();
-              toast.error(`Server error: ${textResponse || 'Unknown error'}`);
-              return;
-            }
 
-            // Handle error JSON yang valid
-            if (errorResponse.openLogin) {
-              setOpen(true);
-            } else if (errorResponse.openSelectProvider) {
-              setOpenProvider(true);
-              setProviderError(errorResponse.message);
-            } else if (errorResponse.openProModal) {
-              setOpenProModal(true);
-            } else {
-              toast.error(errorResponse.message);
-            }
-          return;
+      // PERBAIKAN UTAMA: Clone response sebelum memeriksa status
+      const responseClone = request.clone();
+      
+      if (!request.ok) {
+        setisAiWorking(false);
+        
+        try {
+          // Coba baca sebagai JSON
+          const res = await responseClone.json();
+          
+          if (res.openLogin) {
+            setOpen(true);
+          } else if (res.openSelectProvider) {
+            setOpenProvider(true);
+            setProviderError(res.message);
+          } else if (res.openProModal) {
+            setOpenProModal(true);
+          } else {
+            toast.error(res.message);
+          }
+        } catch (jsonError) {
+          // Jika gagal parse JSON, baca sebagai text
+          const textResponse = await responseClone.text();
+          toast.error(`Server error: ${textResponse || 'Unknown error'}`);
         }
+        return;
+      }
+
+      // Penanganan stream untuk respons sukses
+      if (request.body) {
         const reader = request.body.getReader();
         const decoder = new TextDecoder("utf-8");
 
@@ -161,10 +165,13 @@ function AskAI({
             setPreviousPrompt(prompt);
             setisAiWorking(false);
             setHasAsked(true);
-            audio.play();
+            
+            if (audio) {
+              audio.play();
+            }
+            
             setView("preview");
 
-            // Now we have the complete HTML including </html>, so set it to be sure
             const finalDoc = contentResponse.match(
               /<!DOCTYPE html>[\s\S]*<\/html>/
             )?.[0];
@@ -179,13 +186,11 @@ function AskAI({
           contentResponse += chunk;
           const newHtml = contentResponse.match(/<!DOCTYPE html>[\s\S]*/)?.[0];
           if (newHtml) {
-            // Force-close the HTML tag so the iframe doesn't render half-finished markup
             let partialDoc = newHtml;
             if (!partialDoc.includes("</html>")) {
               partialDoc += "\n</html>";
             }
 
-            // Throttle the re-renders to avoid flashing/flicker
             const now = Date.now();
             if (now - lastRenderTime > 300) {
               setHtml(partialDoc);
@@ -202,10 +207,9 @@ function AskAI({
         read();
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       setisAiWorking(false);
-      toast.error(error.message);
+      toast.error(error.message || "An unexpected error occurred");
       if (error.openLogin) {
         setOpen(true);
       }
@@ -245,7 +249,6 @@ function AskAI({
           }}
         />
         <div className="flex items-center justify-end gap-2">
-          {/* <SpeechPrompt setPrompt={setPrompt} /> */}
           <Settings
             provider={provider as string}
             onChange={setProvider}
