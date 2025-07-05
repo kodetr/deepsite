@@ -66,13 +66,14 @@ function AskAI({
       });
     }
   };
+  
+  const audio = new Audio(SuccessSound);
 
   useEffect(() => {
     loadLocalSettings();
+    
+    audio.volume = 0.5;
   }, []);
-
-  const audio = new Audio(SuccessSound);
-  audio.volume = 0.5;
 
   const callAi = async () => {
     if (isAiWorking || !prompt.trim()) return;
@@ -111,18 +112,42 @@ function AskAI({
       });
       if (request && request.body) {
         if (!request.ok) {
-          const res = await request.json();
-          if (res.openLogin) {
-            setOpen(true);
-          } else if (res.openSelectProvider) {
-            setOpenProvider(true);
-            setProviderError(res.message);
-          } else if (res.openProModal) {
-            setOpenProModal(true);
-          } else {
-            toast.error(res.message);
-          }
-          setisAiWorking(false);
+          // const res = await request.json();
+          // if (res.openLogin) {
+          //   setOpen(true);
+          // } else if (res.openSelectProvider) {
+          //   setOpenProvider(true);
+          //   setProviderError(res.message);
+          // } else if (res.openProModal) {
+          //   setOpenProModal(true);
+          // } else {
+          //   toast.error(res.message);
+          // }
+          // setisAiWorking(false);
+            setisAiWorking(false); // Pastikan loading dimatikan
+  
+            let errorResponse;
+            try {
+              // Coba parse sebagai JSON
+              errorResponse = await request.json();
+            } catch (jsonError) {
+              // Tangani jika respons bukan JSON
+              const textResponse = await request.text();
+              toast.error(`Server error: ${textResponse || 'Unknown error'}`);
+              return;
+            }
+
+            // Handle error JSON yang valid
+            if (errorResponse.openLogin) {
+              setOpen(true);
+            } else if (errorResponse.openSelectProvider) {
+              setOpenProvider(true);
+              setProviderError(errorResponse.message);
+            } else if (errorResponse.openProModal) {
+              setOpenProModal(true);
+            } else {
+              toast.error(errorResponse.message);
+            }
           return;
         }
         const reader = request.body.getReader();
