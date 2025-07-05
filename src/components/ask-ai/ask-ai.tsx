@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from "react";
+// import { useEffect, useState } from "react";
+import { useState } from "react";
 import { RiSparkling2Fill } from "react-icons/ri";
 import { GrSend } from "react-icons/gr";
 import classNames from "classnames";
@@ -41,38 +42,38 @@ function AskAI({
   // const [setOpenProvider] = useState(false);
   // const [setProviderError] = useState("");
   const [openProModal, setOpenProModal] = useState(false);
-  const [localSettings, setLocalSettings] = useState(() => {
-    const saved = localStorage.getItem('localSettings');
-    return saved ? JSON.parse(saved) : {
-      apiKey: "",
-      apiUrl: "http://localhost:11434/v1",
-      model: "gemma3:1b",
-      openRouterApiKey: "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",
-      openRouterApiUrl: "https://openrouter.ai/api/v1",
-      openRouterModel: "deepseek/deepseek-chat-v3-0324:free",
-    };
-  });
+  // const [localSettings, setLocalSettings] = useState(() => {
+  //   const saved = localStorage.getItem('localSettings');
+  //   return saved ? JSON.parse(saved) : {
+  //     // apiKey: "",
+  //     // apiUrl: "http://localhost:11434/v1",
+  //     // model: "gemma3:1b",
+  //     openRouterApiKey: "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",
+  //     openRouterApiUrl: "https://openrouter.ai/api/v1",
+  //     openRouterModel: "deepseek/deepseek-chat-v3-0324:free",
+  //   };
+  // });
 
-  const loadLocalSettings = () => {
-    const saved = localStorage.getItem('localSettings');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      setLocalSettings(parsed);
-    } else {
-      setLocalSettings({
-        apiKey: "",
-        apiUrl: "http://localhost:11434/v1",
-        model: "gemma3:1b",
-        openRouterApiKey: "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",
-        openRouterApiUrl: "https://openrouter.ai/api/v1",
-        openRouterModel: "deepseek/deepseek-chat-v3-0324:free",
-      });
-    }
-  };
+  // const loadLocalSettings = () => {
+  //   const saved = localStorage.getItem('localSettings');
+  //   if (saved) {
+  //     const parsed = JSON.parse(saved);
+  //     setLocalSettings(parsed);
+  //   } else {
+  //     setLocalSettings({
+  //       // apiKey: "",
+  //       // apiUrl: "http://localhost:11434/v1",
+  //       // model: "gemma3:1b",
+  //       openRouterApiKey: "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",
+  //       openRouterApiUrl: "https://openrouter.ai/api/v1",
+  //       openRouterModel: "deepseek/deepseek-chat-v3-0324:free",
+  //     });
+  //   }
+  // };
 
-  useEffect(() => {
-    loadLocalSettings();
-  }, []);
+  // useEffect(() => {
+  //   loadLocalSettings();
+  // }, []);
 
   const audio = new Audio(SuccessSound);
   audio.volume = 0.5;
@@ -100,9 +101,13 @@ function AskAI({
           //   : {}),
           //   ...(provider === "openrouter"
           //     ? {
-                  ApiKey: localSettings.openRouterApiKey,
-                  ApiUrl: localSettings.openRouterApiUrl,
-                  Model: localSettings.openRouterModel,
+                  // ApiKey: localSettings.openRouterApiKey,
+                  // ApiUrl: localSettings.openRouterApiUrl,
+                  // Model: localSettings.openRouterModel,
+                  ApiKey: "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",
+                  ApiUrl: "https://openrouter.ai/api/v1",
+                  Model: "deepseek/deepseek-chat-v3-0324:free",
+              //   }
               //   }
               // : {}),
           ...(html === defaultHTML ? {} : { html }),
