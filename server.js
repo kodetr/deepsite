@@ -96,7 +96,7 @@ app.post("/api/ask-ai", async (req, res) => {
               content: prompt,
             },
           ],
-          stream: true
+          stream: false
         })
       });
       if (!response.ok) {
