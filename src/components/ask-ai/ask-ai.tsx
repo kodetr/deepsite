@@ -44,9 +44,9 @@ function AskAI({
       apiKey: "",
       apiUrl: "http://localhost:11434/v1",
       model: "gemma3:1b",
-      openRouterApiKey: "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",
-      openRouterApiUrl: "https://openrouter.ai/api/v1",
-      openRouterModel: "deepseek/deepseek-chat-v3-0324:free",
+      openRouterApiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
+      openRouterApiUrl: "https://api.deepseek.com/chat/completions",
+      openRouterModel: "deepseek/deepseek-chat",
     };
   });
 
@@ -77,9 +77,9 @@ function AskAI({
         apiKey: "",
         apiUrl: "http://localhost:11434/v1",
         model: "gemma3:1b",
-        openRouterApiKey: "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",
-        openRouterApiUrl: "https://openrouter.ai/api/v1",
-        openRouterModel: "deepseek/deepseek-chat-v3-0324:free",
+        openRouterApiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
+        openRouterApiUrl: "https://api.deepseek.com/chat/completions",
+        openRouterModel: "deepseek/deepseek-chat",
       });
     }
   };

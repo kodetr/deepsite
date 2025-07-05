@@ -28,16 +28,13 @@ app.post("/api/ask-ai", async (req, res) => {
     });
   }
 
-  // PERBAIKAN: JANGAN SET HEADER STREAMING DULU SEBELUM VALIDASI SELESAI
-  // Pindahkan setHeader ke bagian setelah semua validasi
-
   let systemPrompt = `ONLY USE HTML, CSS AND JAVASCRIPT. No explanations, ONLY CODE. If you want to use ICON make sure to import the library first. Try to create the best UI possible by using only HTML, CSS and JAVASCRIPT. Use as much as you can TailwindCSS for the CSS, if you can't do something with TailwindCSS, then use custom CSS (make sure to import <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script> in the head). Also, try to ellaborate as much as you can, to create something unique. ALWAYS GIVE THE RESPONSE INTO A SINGLE HTML FILE`;
 
   let TOKENS_USED = prompt?.length;
   if (previousPrompt) TOKENS_USED += previousPrompt.length;
   if (html) TOKENS_USED += html.length;
 
-  const DEFAULT_PROVIDER = PROVIDERS.openrouter;
+  const DEFAULT_PROVIDER = PROVIDERS.deepseek;
   const selectedProvider =
     provider === "auto"
       ? DEFAULT_PROVIDER
@@ -51,131 +48,127 @@ app.post("/api/ask-ai", async (req, res) => {
     });
   }
 
-  if (["local", "openrouter"].includes(selectedProvider.id)) {
+  if (["local", "openrouter", "deepseek"].includes(selectedProvider.id)) {
     try {
-      const { ApiKey, ApiUrl, Model } = req.body;
-      if (!ApiUrl || !Model) {
-        return res.status(400).json({
-          ok: false,
-          message: "Missing required fields for provider, set API KEY, BASE URL, and MODEL.",
-        });
+      const { ApiKey, Model } = req.body;
+      const ApiUrl = selectedProvider.id === "deepseek" 
+        ? "https://api.deepseek.com/v1" 
+        : req.body.ApiUrl;
+
+      if (selectedProvider.id === "deepseek") {
+        if (!ApiKey) {
+          return res.status(400).json({
+            ok: false,
+            message: "DeepSeek API key is required",
+          });
+        }
+        if (!Model) {
+          req.body.Model = "deepseek-chat";
+        }
       }
 
-      const response = await fetch(`${ApiUrl}/chat/completions`, {
+      const deepseekConfig = {
+        // model: "deepseek-chat",
+        model: "deepseek-reasoner",
+        messages: [
+          {
+            role: "system",
+            content: systemPrompt,
+          },
+          ...(previousPrompt
+            ? [
+                {
+                  role: "user",
+                  content: previousPrompt,
+                },
+              ]
+            : []),
+          ...(html
+            ? [
+                {
+                  role: "assistant",
+                  content: `The current code is: ${html}.`,
+                },
+              ]
+            : []),
+          {
+            role: "user",
+            content: prompt,
+          },
+        ],
+        stream: true
+      };
+
+      const response = await fetch(`https://api.deepseek.com/chat/completions`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${ApiKey}`,
+          "Authorization": "Bearer sk-1bb1b395687a49ddb1d24f95bbc0c23e"
         },
-        body: JSON.stringify({
-          model: Model,
-          messages: [
-            {
-              role: "system",
-              content: systemPrompt,
-            },
-            ...(previousPrompt
-              ? [
-                  {
-                    role: "user",
-                    content: previousPrompt,
-                  },
-                ]
-              : []),
-            ...(html
-              ? [
-                  {
-                    role: "assistant",
-                    content: `The current code is: ${html}.`,
-                  },
-                ]
-              : []),
-            {
-              role: "user",
-              content: prompt,
-            },
-          ],
-          stream: false
-        })
+        body: JSON.stringify(deepseekConfig)
       });
 
-      // PERBAIKAN UTAMA: TANGANI RESPONS ERROR SEBELUM MEMPROSES BODY
+      // Perbaikan utama: cek status sebelum membaca body
       if (!response.ok) {
-        // Clone response untuk membaca error tanpa mengganggu stream
-        const errorResponse = response.clone();
-        let errorBody;
-        
-        try {
-          // Coba baca sebagai JSON
-          errorBody = await errorResponse.json();
-        } catch {
-          // Jika gagal, baca sebagai text
-          errorBody = await errorResponse.text();
-        }
-        
-        throw new Error(`API Error: ${response.status} - ${JSON.stringify(errorBody)}`);
+        const errorBody = await response.text();
+        throw new Error(`DeepSeek API Error: ${response.status} - ${errorBody}`);
       }
 
-      // PERBAIKAN: SET HEADER STREAMING DI SINI (SETELAH VALIDASI BERHASIL)
       res.setHeader("Content-Type", "text/plain");
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
+      let buffer = '';
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split('\n').filter(line => line.trim());
+        buffer += decoder.decode(value, { stream: true });
+        let lines = buffer.split('\n');
+        buffer = lines.pop(); // Simpan data yang belum selesai
 
         for (const line of lines) {
-          if (!line || !line.startsWith('data: ') || line.includes('[DONE]')) continue;
-
+          if (!line.trim() || line.includes('[DONE]')) continue;
+          
           try {
-            const json = line.slice(6).trim();
-
-            if (!json.startsWith('{')) {
-              continue;
-            }
-
+            const json = line.replace(/^data: /, '');
             const message = JSON.parse(json);
-            const content = message?.choices?.[0]?.delta?.content;
-
-            if (content) {
-              res.write(content);
-            }
+            const content = message?.choices?.[0]?.delta?.content || '';
+            if (content) res.write(content);
           } catch (e) {
-            console.error('Error on line stream:', e.message);
-            continue;
+            console.error('Error parsing chunk:', e.message, 'Data:', line);
           }
         }
       }
+      
+      // Tangani sisa buffer
+      if (buffer.trim()) {
+        try {
+          const json = buffer.replace(/^data: /, '');
+          const message = JSON.parse(json);
+          const content = message?.choices?.[0]?.delta?.content || '';
+          if (content) res.write(content);
+        } catch (e) {
+          console.error('Error parsing final chunk:', e.message);
+        }
+      }
+      
       res.end();
     } catch (error) {
-      // PERBAIKAN: TANGANI ERROR DENGAN BENAR BERDASARKAN HEADER YANG SUDAH DIKIRIM
-      if (res.headersSent) {
-        // Jika header sudah dikirim, tutup koneksi
-        res.end();
+      console.error('Server Error:', error);
+      if (!res.headersSent) {
+        res.status(500).json({
+          ok: false,
+          message: error.message.replace('DeepSeek API Error: ', '') || "Internal server error",
+        });
       } else {
-        // Jika header belum dikirim, kirim respons error JSON
-        if (error.message.includes("exceeded")) {
-          res.status(402).json({
-            ok: false,
-            message: error.message,
-          });
-        } else {
-          res.status(500).json({
-            ok: false,
-            message: error.message || "An error occurred while processing your request.",
-          });
-        }
+        res.end();
       }
     }
   } else {
-    // Tangani provider lain
     res.status(400).json({
       ok: false,
       message: `Provider ${provider} is not supported.`,
