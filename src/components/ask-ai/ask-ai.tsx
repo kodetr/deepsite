@@ -91,20 +91,20 @@ function AskAI({
         body: JSON.stringify({
           prompt,
           provider,
-          ...(provider === "local"
-            ? {
-                ApiKey: localSettings.apiKey,
-                ApiUrl: localSettings.apiUrl,
-                Model: localSettings.model,
-              }
-            : {}),
-            ...(provider === "openrouter"
-              ? {
+          // ...(provider === "local"
+          //   ? {
+          //       ApiKey: localSettings.apiKey,
+          //       ApiUrl: localSettings.apiUrl,
+          //       Model: localSettings.model,
+          //     }
+          //   : {}),
+          //   ...(provider === "openrouter"
+          //     ? {
                   ApiKey: localSettings.openRouterApiKey,
                   ApiUrl: localSettings.openRouterApiUrl,
                   Model: localSettings.openRouterModel,
-                }
-              : {}),
+              //   }
+              // : {}),
           ...(html === defaultHTML ? {} : { html }),
           ...(previousPrompt ? { previousPrompt } : {}),
         }),
