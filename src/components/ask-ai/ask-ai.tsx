@@ -41,12 +41,12 @@ function AskAI({
   const [localSettings, setLocalSettings] = useState(() => {
     const saved = localStorage.getItem('localSettings');
     return saved ? JSON.parse(saved) : {
-      apiKey: "",
-      apiUrl: "http://localhost:11434/v1",
-      model: "gemma3:1b",
+      apiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
+      apiUrl: "https://api.deepseek.com",
+      model: "deepseek-chat",
       openRouterApiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
-      openRouterApiUrl: "https://api.deepseek.com/chat/completions",
-      openRouterModel: "deepseek/deepseek-chat",
+      openRouterApiUrl: "https://api.deepseek.com",
+      openRouterModel: "deepseek-chat",
     };
   });
 
@@ -74,12 +74,12 @@ function AskAI({
       setLocalSettings(parsed);
     } else {
       setLocalSettings({
-        apiKey: "",
-        apiUrl: "http://localhost:11434/v1",
-        model: "gemma3:1b",
+        apiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
+        apiUrl: "https://api.deepseek.com",
+        model: "deepseek-chat",
         openRouterApiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
-        openRouterApiUrl: "https://api.deepseek.com/chat/completions",
-        openRouterModel: "deepseek/deepseek-chat",
+        openRouterApiUrl: "https://api.deepseek.com",
+        openRouterModel: "deepseek-chat",
       });
     }
   };
