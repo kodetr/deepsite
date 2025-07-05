@@ -91,9 +91,11 @@ app.post("/api/ask-ai", async (req, res) => {
       body: JSON.stringify(deepseekConfig)
     });
 
+    const clonedResponse = response.clone();
     // Tangani error response TANPA membaca body
     if (!response.ok) {
-      const errorText = await response.text();
+      const errorText = await clonedResponse.text();
+      // const errorText = await response.text();
       return res.status(response.status).json({
         ok: false,
         message: `DeepSeek API error: ${response.status} - ${errorText}`,
