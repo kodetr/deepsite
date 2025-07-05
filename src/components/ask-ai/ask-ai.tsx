@@ -1,11 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// import { useEffect, useState } from "react";
 import { useState } from "react";
 import { RiSparkling2Fill } from "react-icons/ri";
 import { GrSend } from "react-icons/gr";
 import classNames from "classnames";
 import { toast } from "react-toastify";
-import { useLocalStorage } from "react-use";
+// import { useLocalStorage } from "react-use";
 import { MdPreview } from "react-icons/md";
 
 import Login from "../login/login";
@@ -37,44 +36,9 @@ function AskAI({
   const [previousPrompt, setPreviousPrompt] = useState("");
   // const [provider, setProvider] = useLocalStorage("provider", "auto");
   // const [openProvider, setOpenProvider] = useState(false);
-  // const [providerError, setProviderError] = useState("");
-  const [provider] = useLocalStorage("provider", "auto");
-  // const [setOpenProvider] = useState(false);
   // const [setProviderError] = useState("");
   const [openProModal, setOpenProModal] = useState(false);
-  // const [localSettings, setLocalSettings] = useState(() => {
-  //   const saved = localStorage.getItem('localSettings');
-  //   return saved ? JSON.parse(saved) : {
-  //     // apiKey: "",
-  //     // apiUrl: "http://localhost:11434/v1",
-  //     // model: "gemma3:1b",
-  //     openRouterApiKey: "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",
-  //     openRouterApiUrl: "https://openrouter.ai/api/v1",
-  //     openRouterModel: "deepseek/deepseek-chat-v3-0324:free",
-  //   };
-  // });
-
-  // const loadLocalSettings = () => {
-  //   const saved = localStorage.getItem('localSettings');
-  //   if (saved) {
-  //     const parsed = JSON.parse(saved);
-  //     setLocalSettings(parsed);
-  //   } else {
-  //     setLocalSettings({
-  //       // apiKey: "",
-  //       // apiUrl: "http://localhost:11434/v1",
-  //       // model: "gemma3:1b",
-  //       openRouterApiKey: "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",
-  //       openRouterApiUrl: "https://openrouter.ai/api/v1",
-  //       openRouterModel: "deepseek/deepseek-chat-v3-0324:free",
-  //     });
-  //   }
-  // };
-
-  // useEffect(() => {
-  //   loadLocalSettings();
-  // }, []);
-
+  
   const audio = new Audio(SuccessSound);
   audio.volume = 0.5;
 
@@ -91,25 +55,11 @@ function AskAI({
         method: "POST",
         body: JSON.stringify({
           prompt,
-          provider,
-          // ...(provider === "local"
-          //   ? {
-          //       ApiKey: localSettings.apiKey,
-          //       ApiUrl: localSettings.apiUrl,
-          //       Model: localSettings.model,
-          //     }
-          //   : {}),
-          //   ...(provider === "openrouter"
-          //     ? {
-                  // ApiKey: localSettings.openRouterApiKey,
-                  // ApiUrl: localSettings.openRouterApiUrl,
-                  // Model: localSettings.openRouterModel,
-                  ApiKey: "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",
-                  ApiUrl: "https://openrouter.ai/api/v1",
-                  Model: "deepseek/deepseek-chat-v3-0324:free",
-              //   }
-              //   }
-              // : {}),
+          provider: "openrouter",
+          ApiKey: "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",
+          ApiUrl: "https://openrouter.ai/api/v1",
+          Model: "deepseek/deepseek-chat-v3-0324:free",
+
           ...(html === defaultHTML ? {} : { html }),
           ...(previousPrompt ? { previousPrompt } : {}),
         }),
@@ -122,9 +72,9 @@ function AskAI({
           const res = await request.json();
           if (res.openLogin) {
             setOpen(true);
-          } else if (res.openSelectProvider) {
-            // setOpenProvider(true);
-            // setProviderError(res.message);
+          // } else if (res.openSelectProvider) {
+          //   setOpenProvider(true);
+          //   setProviderError(res.message);
           } else if (res.openProModal) {
             setOpenProModal(true);
           } else {
