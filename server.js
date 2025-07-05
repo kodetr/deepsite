@@ -22,16 +22,14 @@ app.use(express.static(path.join(__dirname, "dist")));
 app.post("/api/ask-ai", async (req, res) => {
   const { prompt, html, previousPrompt, provider } = req.body;
   if (!prompt) {
-    return res.status(400).send({
+    return res.status(400).json({
       ok: false,
       message: "Missing required fields",
     });
   }
 
-  // Set up response headers for streaming
-  res.setHeader("Content-Type", "text/plain");
-  res.setHeader("Cache-Control", "no-cache");
-  res.setHeader("Connection", "keep-alive");
+  // PERBAIKAN: JANGAN SET HEADER STREAMING DULU SEBELUM VALIDASI SELESAI
+  // Pindahkan setHeader ke bagian setelah semua validasi
 
   let systemPrompt = `ONLY USE HTML, CSS AND JAVASCRIPT. No explanations, ONLY CODE. If you want to use ICON make sure to import the library first. Try to create the best UI possible by using only HTML, CSS and JAVASCRIPT. Use as much as you can TailwindCSS for the CSS, if you can't do something with TailwindCSS, then use custom CSS (make sure to import <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script> in the head). Also, try to ellaborate as much as you can, to create something unique. ALWAYS GIVE THE RESPONSE INTO A SINGLE HTML FILE`;
 
@@ -46,7 +44,7 @@ app.post("/api/ask-ai", async (req, res) => {
       : PROVIDERS[provider] ?? DEFAULT_PROVIDER;
 
   if (provider !== "auto" && TOKENS_USED >= selectedProvider.max_tokens) {
-    return res.status(400).send({
+    return res.status(400).json({
       ok: false,
       openSelectProvider: true,
       message: `Context is too long. ${selectedProvider.name} allow ${selectedProvider.max_tokens} max tokens.`,
@@ -57,11 +55,12 @@ app.post("/api/ask-ai", async (req, res) => {
     try {
       const { ApiKey, ApiUrl, Model } = req.body;
       if (!ApiUrl || !Model) {
-        return res.status(400).send({
+        return res.status(400).json({
           ok: false,
           message: "Missing required fields for provider, set API KEY, BASE URL, and MODEL.",
         });
       }
+
       const response = await fetch(`${ApiUrl}/chat/completions`, {
         method: "POST",
         headers: {
@@ -96,13 +95,31 @@ app.post("/api/ask-ai", async (req, res) => {
               content: prompt,
             },
           ],
-          stream: false
+          stream: true
         })
       });
+
+      // PERBAIKAN UTAMA: TANGANI RESPONS ERROR SEBELUM MEMPROSES BODY
       if (!response.ok) {
-        const errorBody = await response.text();
-        throw new Error(`API Error: ${response.status} - ${errorBody}`);
+        // Clone response untuk membaca error tanpa mengganggu stream
+        const errorResponse = response.clone();
+        let errorBody;
+        
+        try {
+          // Coba baca sebagai JSON
+          errorBody = await errorResponse.json();
+        } catch {
+          // Jika gagal, baca sebagai text
+          errorBody = await errorResponse.text();
+        }
+        
+        throw new Error(`API Error: ${response.status} - ${JSON.stringify(errorBody)}`);
       }
+
+      // PERBAIKAN: SET HEADER STREAMING DI SINI (SETELAH VALIDASI BERHASIL)
+      res.setHeader("Content-Type", "text/plain");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -111,20 +128,13 @@ app.post("/api/ask-ai", async (req, res) => {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value);
+        const chunk = decoder.decode(value, { stream: true });
         const lines = chunk.split('\n').filter(line => line.trim());
 
         for (const line of lines) {
           if (!line || !line.startsWith('data: ') || line.includes('[DONE]')) continue;
 
           try {
-            if (line.includes('exceeded')) {
-              return res.status(402).send({
-                ok: false,
-                message: line,
-              });
-            }
-
             const json = line.slice(6).trim();
 
             if (!json.startsWith('{')) {
@@ -139,31 +149,37 @@ app.post("/api/ask-ai", async (req, res) => {
             }
           } catch (e) {
             console.error('Error on line stream:', e.message);
-            // continue ao invés de throw, pra não matar tudo por causa de uma linha podre
             continue;
           }
         }
-
       }
       res.end();
     } catch (error) {
-      if (error.message.includes("exceeded")) {
-        return res.status(402).send({
-          ok: false,
-          message: error.message,
-        });
-      }
-      if (!res.headersSent) {
-        res.status(500).send({
-          ok: false,
-          message:
-            error.message || "An error occurred while processing your request.",
-        });
-      } else {
-        // Otherwise end the stream
+      // PERBAIKAN: TANGANI ERROR DENGAN BENAR BERDASARKAN HEADER YANG SUDAH DIKIRIM
+      if (res.headersSent) {
+        // Jika header sudah dikirim, tutup koneksi
         res.end();
+      } else {
+        // Jika header belum dikirim, kirim respons error JSON
+        if (error.message.includes("exceeded")) {
+          res.status(402).json({
+            ok: false,
+            message: error.message,
+          });
+        } else {
+          res.status(500).json({
+            ok: false,
+            message: error.message || "An error occurred while processing your request.",
+          });
+        }
       }
     }
+  } else {
+    // Tangani provider lain
+    res.status(400).json({
+      ok: false,
+      message: `Provider ${provider} is not supported.`,
+    });
   }
 });
 
