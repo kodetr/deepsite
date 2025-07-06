@@ -30,4 +30,10 @@ npm run build
 npm run start
 ```
 
+-------------------------
+Build docker Image 
+-------------------------
+chmod +x setup.sh
+./setup.sh
+
 

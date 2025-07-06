@@ -1,3 +1,17 @@
+export const defaultSettings = {
+  deepseekchatapiKey: import.meta.env.VITE_DEEPSEEK_CHAT_API_KEY,
+  deepseekchatapiUrl: import.meta.env.VITE_DEEPSEEK_CHAT_API_URL,
+  deepseekchatmodel: import.meta.env.VITE_DEEPSEEK_CHAT_MODEL,
+
+  deepseekreasonerapiKey: import.meta.env.VITE_DEEPSEEK_REASONER_API_KEY,
+  deepseekreasonerapiUrl: import.meta.env.VITE_DEEPSEEK_REASONER_API_URL,
+  deepseekreasonermodel: import.meta.env.VITE_DEEPSEEK_REASONER_MODEL,
+
+  openRouterApiKey: import.meta.env.VITE_OPENROUTER_API_KEY,
+  openRouterApiUrl: import.meta.env.VITE_OPENROUTER_API_URL,
+  openRouterModel: import.meta.env.VITE_OPENROUTER_MODEL,
+};
+
 export const defaultHTML = `<!DOCTYPE html>
 <html>
   <head>
@@ -14,8 +28,11 @@ export const defaultHTML = `<!DOCTYPE html>
         Ask me anything.
       </h1>
     </div>
-      <img src="https://deepsite.kodetr.com/arrow.svg" class="absolute bottom-8 left-0 w-[100px] transform rotate-[30deg]" />
+      <img src="https://siteai.kodetr.com/arrow.svg" class="absolute bottom-8 left-0 w-[100px] transform rotate-[30deg]" />
     <script></script>
   </body>
 </html>
 `;
+
+
+

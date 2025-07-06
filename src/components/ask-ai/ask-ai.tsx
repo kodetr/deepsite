@@ -8,7 +8,7 @@ import { useLocalStorage } from "react-use";
 import { MdPreview } from "react-icons/md";
 
 import Login from "../login/login";
-import { defaultHTML } from "./../../../utils/consts";
+import { defaultHTML, defaultSettings } from "./../../../utils/consts";
 import SuccessSound from "./../../assets/success.mp3";
 import Settings from "../settings/settings";
 import ProModal from "../pro-modal/pro-modal";
@@ -38,19 +38,7 @@ function AskAI({
   const [openProvider, setOpenProvider] = useState(false);
   const [providerError, setProviderError] = useState("");
   const [openProModal, setOpenProModal] = useState(false);
-
-  const defaultSettings = {
-    deepseekchatapiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
-    deepseekchatapiUrl: "https://api.deepseek.com",
-    deepseekchatmodel: "deepseek-chat",
-    deepseekreasonerapiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
-    deepseekreasonerapiUrl: "https://api.deepseek.com",
-    deepseekreasonermodel: "deepseek-reasoner",
-    openRouterApiKey: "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",
-    openRouterApiUrl: "https://openrouter.ai/api/v1",
-    openRouterModel: "deepseek/deepseek-chat-v3-0324:free",
-  };
-
+  
   const [localSettings, setLocalSettings] = useState(() => {
       localStorage.setItem('localSettings', JSON.stringify(defaultSettings));
       return defaultSettings;
