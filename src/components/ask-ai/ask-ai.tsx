@@ -103,6 +103,13 @@ function AskAI({
                 Model: localSettings.openRouterModel,
               }
             : {}),
+          ...(provider === "auto"
+            ? {
+                ApiKey: localSettings.openRouterApiKey,
+                ApiUrl: localSettings.openRouterApiUrl,
+                Model: localSettings.openRouterModel,
+              }
+            : {}),
           ...(html === defaultHTML ? {} : { html }),
           ...(previousPrompt ? { previousPrompt } : {}),
         }),

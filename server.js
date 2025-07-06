@@ -44,6 +44,7 @@ app.post("/api/ask-ai", async (req, res) => {
     provider === "auto"
       ? DEFAULT_PROVIDER
       : PROVIDERS[provider] ?? DEFAULT_PROVIDER;
+      //  : DEFAULT_PROVIDER;
 
   if (provider !== "auto" && TOKENS_USED >= selectedProvider.max_tokens) {
     return res.status(400).send({

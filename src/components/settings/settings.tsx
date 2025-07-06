@@ -76,7 +76,7 @@ function Settings({
                   }
                 )}
                 onClick={() => {
-                  onChange(provider === "auto" ? "fireworks-ai" : "auto");
+                  onChange(provider === "auto" ? "openrouter" : "auto");
                 }}
               >
                 <div
