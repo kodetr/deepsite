@@ -116,15 +116,18 @@ app.post("/api/ask-ai", async (req, res) => {
       const { done, value } = await reader.read();
       if (done) break;
 
-      buffer += decoder.decode(value, { stream: true });
+      buffer += decoder.decode(value, { stream: false });
       const lines = buffer.split("\n");
       buffer = lines.pop() || ""; // Simpan incomplete line
 
       for (const line of lines) {
-        if (!line.trim() || line.includes("[DONE]")) continue;
-        
+        const trimmed = line.trim();
+
+        // Abaikan baris kosong, [DONE], dan komentar (yang diawali dengan ":")
+        if (!trimmed || trimmed === "data: [DONE]" || trimmed.startsWith(":")) continue;
+
         try {
-          const jsonStr = line.replace(/^data: /, "");
+          const jsonStr = trimmed.replace(/^data:\s*/, "");
           const data = JSON.parse(jsonStr);
           const content = data.choices[0]?.delta?.content || "";
           res.write(content);
