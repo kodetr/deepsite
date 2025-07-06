@@ -1,6 +1,6 @@
 import classNames from "classnames";
 import { useRef } from "react";
-import { TbReload } from "react-icons/tb";
+import { TbReload, TbBrowser } from "react-icons/tb";
 import { toast } from "react-toastify";
 import { FaLaptopCode } from "react-icons/fa6";
 import { defaultHTML } from "../../../utils/consts";
@@ -61,11 +61,12 @@ function Preview({
         </button>
         {html === defaultHTML && (
           <a
-            href="https://github.com/kodetr"
+            href="https://kodetr.com/"
             target="_blank"
             className="bg-gray-200 text-gray-950 text-xs lg:text-sm font-medium py-2 px-3 lg:px-4 rounded-lg flex items-center gap-2 border border-gray-200 hover:bg-gray-300 transition-all duration-100 cursor-pointer"
           >
-            ⭐ <span>Give a Star on GitHub</span>
+            <TbBrowser className="text-sm" />
+            <span>Website</span>
           </a>
         )}
         {!isAiWorking && (

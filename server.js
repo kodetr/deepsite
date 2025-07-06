@@ -20,150 +20,149 @@ app.use(bodyParser.json());
 app.use(express.static(path.join(__dirname, "dist")));
 
 app.post("/api/ask-ai", async (req, res) => {
-  const { prompt, html, previousPrompt, provider, ApiKey, Model, ApiUrl } = req.body;
-  
-  // Validasi input
+  const { prompt, html, previousPrompt, provider } = req.body;
   if (!prompt) {
-    return res.status(400).json({
+    return res.status(400).send({
       ok: false,
-      message: "Missing required field: prompt",
+      message: "Missing required fields",
     });
   }
 
-  const systemPrompt = `ONLY USE HTML, CSS AND JAVASCRIPT. No explanations, ONLY CODE. If you want to use ICON make sure to import the library first. Try to create the best UI possible by using only HTML, CSS and JAVASCRIPT. Use as much as you can TailwindCSS for the CSS, if you can't do something with TailwindCSS, then use custom CSS (make sure to import <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script> in the head). Also, try to ellaborate as much as you can, to create something unique. ALWAYS GIVE THE RESPONSE INTO A SINGLE HTML FILE`;
+  // Set up response headers for streaming
+  res.setHeader("Content-Type", "text/plain");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
 
-  // Hitung token
-  let TOKENS_USED = prompt.length;
+  let systemPrompt = `ONLY USE HTML, CSS AND JAVASCRIPT. No explanations, ONLY CODE. If you want to use ICON make sure to import the library first. Try to create the best UI possible by using only HTML, CSS and JAVASCRIPT. Use as much as you can TailwindCSS for the CSS, if you can't do something with TailwindCSS, then use custom CSS (make sure to import <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script> in the head). Also, try to ellaborate as much as you can, to create something unique. ALWAYS GIVE THE RESPONSE INTO A SINGLE HTML FILE`;
+
+  let TOKENS_USED = prompt?.length;
   if (previousPrompt) TOKENS_USED += previousPrompt.length;
   if (html) TOKENS_USED += html.length;
 
-  // Pilih provider
-  const DEFAULT_PROVIDER = PROVIDERS.deepseek;
-  const selectedProvider = provider === "auto" || !PROVIDERS[provider] 
-    ? DEFAULT_PROVIDER 
-    : PROVIDERS[provider];
+  const DEFAULT_PROVIDER = PROVIDERS.openrouter;
+  const selectedProvider =
+    provider === "auto"
+      ? DEFAULT_PROVIDER
+      : PROVIDERS[provider] ?? DEFAULT_PROVIDER;
 
-  // Validasi token
   if (provider !== "auto" && TOKENS_USED >= selectedProvider.max_tokens) {
-    return res.status(400).json({
+    return res.status(400).send({
       ok: false,
       openSelectProvider: true,
-      message: `Context is too long. ${selectedProvider.name} allows ${selectedProvider.max_tokens} max tokens.`,
+      message: `Context is too long. ${selectedProvider.name} allow ${selectedProvider.max_tokens} max tokens.`,
     });
   }
 
-  // Hanya proses untuk provider yang didukung
-  if (!["local", "openrouter", "deepseek"].includes(selectedProvider.id)) {
-    return res.status(400).json({
-      ok: false,
-      message: `Provider ${provider} is not supported.`,
-    });
-  }
-
-  try {
-    // Validasi API key untuk DeepSeek
-    if (selectedProvider.id === "deepseek" && !ApiKey) {
-      return res.status(400).json({
-        ok: false,
-        message: "DeepSeek API key is required",
+  if (["deepseekchat","deepseekreasoner","openrouter"].includes(selectedProvider.id)) {
+    try {
+      const { ApiKey, ApiUrl, Model } = req.body;
+      if (!ApiUrl || !Model) {
+        return res.status(400).send({
+          ok: false,
+          message: "Missing required fields for provider, set API KEY, BASE URL, and MODEL.",
+        });
+      }
+      const response = await fetch(`${ApiUrl}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${ApiKey}`,
+        },
+        body: JSON.stringify({
+          model: Model,
+          messages: [
+            {
+              role: "system",
+              content: systemPrompt,
+            },
+            ...(previousPrompt
+              ? [
+                  {
+                    role: "user",
+                    content: previousPrompt,
+                  },
+                ]
+              : []),
+            ...(html
+              ? [
+                  {
+                    role: "assistant",
+                    content: `The current code is: ${html}.`,
+                  },
+                ]
+              : []),
+            {
+              role: "user",
+              content: prompt,
+            },
+          ],
+          stream: true
+        })
       });
-    }
+      if (!response.ok) {
+        const errorBody = await response.text();
+        throw new Error(`API Error: ${response.status} - ${errorBody}`);
+      }
 
-    // Siapkan payload untuk DeepSeek
-    const deepseekConfig = {
-      model: Model,
-      messages: [
-        { role: "system", content: systemPrompt },
-        ...(previousPrompt ? [{ role: "user", content: previousPrompt }] : []),
-        ...(html ? [{ role: "assistant", content: `Current code: ${html}` }] : []),
-        { role: "user", content: prompt }
-      ],
-      stream: false
-    };
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
 
-    // Kirim request ke DeepSeek API
-    const response = await fetch(`${ApiUrl}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${ApiKey}`
-      },
-      body: JSON.stringify(deepseekConfig)
-    });
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
 
-    const clonedResponse = response.clone();
-    // Tangani error response TANPA membaca body
-    if (!response.ok) {
-      const errorText = await clonedResponse.text();
-      // const errorText = await response.text();
-      return res.status(response.status).json({
-        ok: false,
-        message: `DeepSeek API error: ${response.status} - ${errorText}`,
-      });
-    }
+        const chunk = decoder.decode(value);
+        const lines = chunk.split('\n').filter(line => line.trim());
 
-    // Setup streaming response
-    res.setHeader("Content-Type", "text/plain");
-    res.setHeader("Cache-Control", "no-cache");
-    res.setHeader("Connection", "keep-alive");
+        for (const line of lines) {
+          if (!line || !line.startsWith('data: ') || line.includes('[DONE]')) continue;
 
-    // Proses streaming
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
+          try {
+            if (line.includes('exceeded')) {
+              return res.status(402).send({
+                ok: false,
+                message: line,
+              });
+            }
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
+            const json = line.slice(6).trim();
 
-      buffer += decoder.decode(value, { stream: false });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || ""; // Simpan incomplete line
+            if (!json.startsWith('{')) {
+              continue;
+            }
 
-      for (const line of lines) {
-        const trimmed = line.trim();
+            const message = JSON.parse(json);
+            const content = message?.choices?.[0]?.delta?.content;
 
-        // Abaikan baris kosong, [DONE], dan komentar (yang diawali dengan ":")
-        if (!trimmed || trimmed === "data: [DONE]" || trimmed.startsWith(":")) continue;
-
-        try {
-          const jsonStr = trimmed.replace(/^data:\s*/, "");
-          const data = JSON.parse(jsonStr);
-          const content = data.choices[0]?.delta?.content || "";
-          res.write(content);
-        } catch (e) {
-          console.error("Stream parsing error:", e.message, "Data:", line);
+            if (content) {
+              res.write(content);
+            }
+          } catch (e) {
+            console.error('Error on line stream:', e.message);
+            // continue ao invés de throw, pra não matar tudo por causa de uma linha podre
+            continue;
+          }
         }
-      }
-    }
 
-    // Tangani sisa data di buffer
-    if (buffer.trim()) {
-      try {
-        const jsonStr = buffer.replace(/^data: /, "");
-        const data = JSON.parse(jsonStr);
-        const content = data.choices[0]?.delta?.content || "";
-        res.write(content);
-      } catch (e) {
-        console.error("Final chunk parsing error:", e.message);
       }
-    }
-
-    res.end();
-    
-  } catch (error) {
-    console.error("Server Error:", error);
-    
-    if (!res.headersSent) {
-      res.status(500).json({
-        ok: false,
-        message: error.message.includes("DeepSeek API error")
-          ? error.message
-          : "Internal server error: " + error.message
-      });
-    } else {
-      // Jika response sudah mulai dikirim, akhiri saja
       res.end();
+    } catch (error) {
+      if (error.message.includes("exceeded")) {
+        return res.status(402).send({
+          ok: false,
+          message: error.message,
+        });
+      }
+      if (!res.headersSent) {
+        res.status(500).send({
+          ok: false,
+          message:
+            error.message || "An error occurred while processing your request.",
+        });
+      } else {
+        // Otherwise end the stream
+        res.end();
+      }
     }
   }
 });

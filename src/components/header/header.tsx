@@ -16,11 +16,11 @@ function Header({
         <h1 className="text-white text-lg lg:text-xl font-bold flex items-center justify-start">
           <img
             src={Logo}
-            alt="DeepSites Logo"
+            alt="SiteAI Logo"
             className="size-6 lg:size-8 mr-2"
           />
           <p className="max-md:hidden flex items-center justify-start">
-            DeepSite
+            SiteAI
             <span className="font-mono bg-gradient-to-br from-sky-500 to-emerald-500 text-neutral-950 rounded-full text-xs ml-2 px-1.5 py-0.5">
               {" "}
               v1

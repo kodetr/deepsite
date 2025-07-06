@@ -38,55 +38,35 @@ function AskAI({
   const [openProvider, setOpenProvider] = useState(false);
   const [providerError, setProviderError] = useState("");
   const [openProModal, setOpenProModal] = useState(false);
+
+  const defaultSettings = {
+    deepseekchatapiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
+    deepseekchatapiUrl: "https://api.deepseek.com",
+    deepseekchatmodel: "deepseek-chat",
+    deepseekreasonerapiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
+    deepseekreasonerapiUrl: "https://api.deepseek.com",
+    deepseekreasonermodel: "deepseek-reasoner",
+    openRouterApiKey: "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",
+    openRouterApiUrl: "https://openrouter.ai/api/v1",
+    openRouterModel: "deepseek/deepseek-chat-v3-0324:free",
+  };
+
   const [localSettings, setLocalSettings] = useState(() => {
-    const saved = localStorage.getItem('localSettings');
-    return saved ? JSON.parse(saved) : {
-      apiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
-      apiUrl: "https://api.deepseek.com",
-      model: "deepseek-chat",
-      openRouterApiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
-      openRouterApiUrl: "https://api.deepseek.com",
-      openRouterModel: "deepseek-chat",
-    };
+      localStorage.setItem('localSettings', JSON.stringify(defaultSettings));
+      return defaultSettings;
   });
 
-  const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    // Inisialisasi audio di dalam useEffect
-    const audioObj = new Audio(SuccessSound);
-    audioObj.volume = 0.5;
-    setAudio(audioObj);
-
-    // Cleanup
-    return () => {
-      if (audioObj) {
-        audioObj.pause();
-        audioObj.remove();
-      }
-    };
-  }, []);
-
   const loadLocalSettings = () => {
-    const saved = localStorage.getItem('localSettings');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      setLocalSettings(parsed);
-    } else {
-      setLocalSettings({
-        apiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
-        apiUrl: "https://api.deepseek.com",
-        model: "deepseek-chat",
-        openRouterApiKey: "sk-1bb1b395687a49ddb1d24f95bbc0c23e",
-        openRouterApiUrl: "https://api.deepseek.com",
-        openRouterModel: "deepseek-chat",
-      });
-    }
+    localStorage.setItem('localSettings', JSON.stringify(defaultSettings));
+    setLocalSettings(defaultSettings);
   };
 
   useEffect(() => {
     loadLocalSettings();
   }, []);
+
+  const audio = new Audio(SuccessSound);
+  audio.volume = 0.5;
 
   const callAi = async () => {
     if (isAiWorking || !prompt.trim()) return;
@@ -102,11 +82,18 @@ function AskAI({
         body: JSON.stringify({
           prompt,
           provider,
-          ...(provider === "local"
+          ...(provider === "deepseekchat"
             ? {
-                ApiKey: localSettings.apiKey,
-                ApiUrl: localSettings.apiUrl,
-                Model: localSettings.model,
+                ApiKey: localSettings.deepseekchatapiKey,
+                ApiUrl: localSettings.deepseekchatapiUrl,
+                Model: localSettings.deepseekchatmodel,
+              }
+            : {}),
+          ...(provider === "deepseekreasoner"
+            ? {
+                ApiKey: localSettings.deepseekreasonerapiKey,
+                ApiUrl: localSettings.deepseekreasonerapiUrl,
+                Model: localSettings.deepseekreasonermodel,
               }
             : {}),
           ...(provider === "openrouter"
@@ -123,17 +110,9 @@ function AskAI({
           "Content-Type": "application/json",
         },
       });
-
-      // PERBAIKAN UTAMA: Clone response sebelum memeriksa status
-      const responseClone = request.clone();
-      
-      if (!request.ok) {
-        setisAiWorking(false);
-        
-        try {
-          // Coba baca sebagai JSON
-          const res = await responseClone.json();
-          
+      if (request && request.body) {
+        if (!request.ok) {
+          const res = await request.json();
           if (res.openLogin) {
             setOpen(true);
           } else if (res.openSelectProvider) {
@@ -144,16 +123,9 @@ function AskAI({
           } else {
             toast.error(res.message);
           }
-        } catch (jsonError) {
-          // Jika gagal parse JSON, baca sebagai text
-          const textResponse = await responseClone.text();
-          toast.error(`Server error: ${textResponse || 'Unknown error'}`);
+          setisAiWorking(false);
+          return;
         }
-        return;
-      }
-
-      // Penanganan stream untuk respons sukses
-      if (request.body) {
         const reader = request.body.getReader();
         const decoder = new TextDecoder("utf-8");
 
@@ -165,13 +137,10 @@ function AskAI({
             setPreviousPrompt(prompt);
             setisAiWorking(false);
             setHasAsked(true);
-            
-            if (audio) {
-              audio.play();
-            }
-            
+            audio.play();
             setView("preview");
 
+            // Now we have the complete HTML including </html>, so set it to be sure
             const finalDoc = contentResponse.match(
               /<!DOCTYPE html>[\s\S]*<\/html>/
             )?.[0];
@@ -186,11 +155,13 @@ function AskAI({
           contentResponse += chunk;
           const newHtml = contentResponse.match(/<!DOCTYPE html>[\s\S]*/)?.[0];
           if (newHtml) {
+            // Force-close the HTML tag so the iframe doesn't render half-finished markup
             let partialDoc = newHtml;
             if (!partialDoc.includes("</html>")) {
               partialDoc += "\n</html>";
             }
 
+            // Throttle the re-renders to avoid flashing/flicker
             const now = Date.now();
             if (now - lastRenderTime > 300) {
               setHtml(partialDoc);
@@ -207,9 +178,10 @@ function AskAI({
         read();
       }
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       setisAiWorking(false);
-      toast.error(error.message || "An unexpected error occurred");
+      toast.error(error.message);
       if (error.openLogin) {
         setOpen(true);
       }
@@ -249,6 +221,7 @@ function AskAI({
           }}
         />
         <div className="flex items-center justify-end gap-2">
+          {/* <SpeechPrompt setPrompt={setPrompt} /> */}
           <Settings
             provider={provider as string}
             onChange={setProvider}

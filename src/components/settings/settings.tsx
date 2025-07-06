@@ -12,7 +12,6 @@ function Settings({
   error,
   onChange,
   localSettings,
-  setLocalSettings,
 }: {
   open: boolean;
   provider: string;
@@ -60,10 +59,7 @@ function Settings({
         )}
       >
         <header className="flex items-center text-sm px-4 py-2 border-b border-gray-200 gap-2 bg-gray-100 font-semibold text-gray-700">
-          <span className="text-xs bg-blue-500/10 text-blue-500 rounded-full pl-1.5 pr-2.5 py-0.5 flex items-center justify-start gap-1.5">
-            Provider
-          </span>
-          Customize Settings
+          Settings
         </header>
         <main className="px-4 pt-3 pb-4 space-y-4">
           {/* toggle using tailwind css */}
@@ -121,6 +117,30 @@ function Settings({
                   )}
                   onClick={() => {
                     onChange(id);
+
+                    // if (id === "openrouter") {
+                    //   setLocalSettings({
+                    //     ...localSettings,
+                    //     openRouterApiKey: localSettings.openRouterApiKey,
+                    //     openRouterApiUrl: localSettings.openRouterApiUrl,
+                    //     openRouterModel: localSettings.openRouterModel,
+                    //   });
+                    // } else if (id === "deepseekchat") {
+                    //   setLocalSettings({
+                    //     ...localSettings,
+                    //     deepSeekChatApiKey: localSettings.deepseekchatapiKey,
+                    //     deepSeekChatApiUrl: localSettings.deepseekchatapiUrl,
+                    //     deepSeekChatModel: localSettings.deepseekchatapiModel,
+                    //   });
+                    // } else if (id === "deepseekreasoner") {
+                    //   setLocalSettings({
+                    //     ...localSettings,
+                    //     deepSeekReasoningApiKey: localSettings.deepseekreasonerapiKey,
+                    //     deepSeekReasoningApiUrl: localSettings.deepseekreasonerapiUrl,
+                    //     deepSeekReasoningModel: localSettings.deepseekreasonerapiModel,
+                    //   });
+                    // }
+                    
                   }}
                 >
                   <img
@@ -132,111 +152,18 @@ function Settings({
                 </div>
               ))}
             </div>
-            <hr className="text-gray-800 text-sm font-medium mb-2" />
           </label>
-          {provider === "local" && (
-            <div className="space-y-2">
-              <p className="text-gray-800 text-sm font-medium mb-2">
-                Make sure to run the local server first
-              </p>
-              <hr className="text-gray-800 text-sm font-medium mb-2" />
-              <label className="block">
-                <p className="text-gray-800 text-sm font-medium mb-1">
-                  API Key
-                </p>
-                <input
-                  type="text"
-                  value={localSettings.apiKey}
-                  onChange={(e) => {
-                    setLocalSettings({ ...localSettings, apiKey: e.target.value });
-                  }}
-                  className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </label>
-              <label className="block">
-                <p className="text-gray-800 text-sm font-medium mb-1">
-                  API URL
-                </p>
-                <input
-                  type="text"
-                  value={localSettings.apiUrl || "http://localhost:11434/v1"}
-                  onChange={(e) => {
-                    setLocalSettings({ ...localSettings, apiUrl: e.target.value });
-                  }}
-                  className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </label>
-              <label className="block">
-                <p className="text-gray-800 text-sm font-medium mb-1">
-                  Model
-                </p>
-                <input
-                  type="text"
-                  value={localSettings.model || "gemma3:1b"}
-                  onChange={(e) => {
-                    setLocalSettings({ ...localSettings, model: e.target.value });
-                  }}
-                  className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </label>
-            </div>
-          )}
-          {provider === "openrouter" && (
-            <div className="space-y-2">
-              <p className="text-gray-800 text-sm font-medium mb-2">
-                Get your OpenRouter API key from
-                <a
-                  href="https://openrouter.ai/
-                  "
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-500"
-                >
-                   here
-                </a>
-              </p>
-              <hr className="text-gray-800 text-sm font-medium mb-2" />
-              <label className="block">
-                <p className="text-gray-800 text-sm font-medium mb-1">
-                  API Key
-                </p>
-                <input
-                  type="text"
-                  value={localSettings.openRouterApiKey}
-                  onChange={(e) => {
-                    setLocalSettings({ ...localSettings, openRouterApiKey: e.target.value });
-                  }}
-                  className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </label>
-              <label className="block">
-                <p className="text-gray-800 text-sm font-medium mb-1">
-                  Base URL
-                </p>
-                <input
-                  type="text"
-                  value={localSettings.openRouterApiUrl || "https://openrouter.ai/api/v1"}
-                  onChange={(e) => {
-                    setLocalSettings({ ...localSettings, openRouterApiUrl: e.target.value });
-                  }}
-                  className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </label>
-              <label className="block">
-                <p className="text-gray-800 text-sm font-medium mb-1">
-                  Model
-                </p>
-                <input
-                  type="text"
-                  value={localSettings.openRouterModel || "deepseek/deepseek-chat-v3-0324:free"}
-                  onChange={(e) => {
-                    setLocalSettings({ ...localSettings, openRouterModel: e.target.value });
-                  }}
-                  className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </label>
-            </div>
-          )}
+          {/* {provider === "deepseekchat" && }
+          
+          setLocalSettings({ ...localSettings});
+
+          {provider === "deepseekreasoner" && }
+
+          setLocalSettings({ ...localSettings});
+
+          {provider === "openrouter" && }
+
+          setLocalSettings({ ...localSettings}); */}
         </main>
       </div>
     </div>
