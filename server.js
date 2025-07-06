@@ -78,7 +78,7 @@ app.post("/api/ask-ai", async (req, res) => {
         ...(html ? [{ role: "assistant", content: `Current code: ${html}` }] : []),
         { role: "user", content: prompt }
       ],
-      stream: true
+      stream: false
     };
 
     // Kirim request ke DeepSeek API
